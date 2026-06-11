@@ -34,10 +34,11 @@ public class StartupRunner implements CommandLineRunner {
             System.out.println("3)Find by price");
             System.out.println("4)Find by release year");
             System.out.println("5)Advanced Search (price + year)");
-            System.out.println("6)View one sneaker by id)");
-            System.out.println("7)Add Sneaker)");
-            System.out.println("8)Update sneaker price)");
-            System.out.println("9)Delete sneaker)");
+            System.out.println("6)View one sneaker by id");
+            System.out.println("7)Add Sneaker");
+            System.out.println("8)Update sneaker price");
+            System.out.println("9)Delete sneaker");
+            System.out.println("10)List sneaker by brand");
             System.out.println("0)Quit");
             System.out.print("Choose: ");
             switch (scanner.nextLine()) {
@@ -50,6 +51,7 @@ public class StartupRunner implements CommandLineRunner {
                 case "7" -> addSneaker(scanner);
                 case "8" -> updateSneakerPrice(scanner);
                 case "9" -> deleteSneaker(scanner);
+                case "10" -> listByBrand(scanner);
                 case "0" -> running = false;
                 default -> System.out.println("Invalid input");
             }
@@ -57,9 +59,9 @@ public class StartupRunner implements CommandLineRunner {
     }
 
     private void listSneakers() {
-        System.out.println("---" +  sneakerRepository.count() + " Sneakers---");
+        System.out.println("---" + sneakerRepository.count() + " Sneakers---");
         for (Sneaker s : sneakerRepository.findAll()) {
-            System.out.println(s.getId() + " - " + s.getModel() + "(" + s.getPrice() + ")");
+            System.out.println(s.getId() + " - " + s.getModel() + "(" + s.getPrice() + ")" + " - " + s.getBrand().getName());
         }
     }
 
@@ -87,15 +89,15 @@ public class StartupRunner implements CommandLineRunner {
             System.out.println(s.getReleaseYear() + " - " + s.getModel());
         }
     }
-    
+
     private void advancedSearch(Scanner scanner) {
         System.out.print("Maximum price: ");
         double price = scanner.nextDouble();
         System.out.print("Minimum year: ");
         int minYear = scanner.nextInt();
         scanner.nextLine();
-        for (Sneaker s: sneakerRepository.search(price, minYear)) {
-            System.out.println("$" + s.getPrice() +  " - " + s.getReleaseYear() + " " + s.getModel());
+        for (Sneaker s : sneakerRepository.search(price, minYear)) {
+            System.out.println("$" + s.getPrice() + " - " + s.getReleaseYear() + " " + s.getModel());
         }
     }
 
@@ -105,8 +107,14 @@ public class StartupRunner implements CommandLineRunner {
         Sneaker sneaker = sneakerRepository.findById(id).orElse(null);
         if (sneaker == null) {
             System.out.println("Sneaker with id " + id + " not found");
-        }else {
+        } else {
             System.out.println(sneaker.getId() + " - " + sneaker.getModel() + " - " + sneaker.getPrice());
+        }
+    }
+
+    private void listBrand() {
+        for (Brand b : brandRepository.findAll()) {
+            System.out.println(b.getId() + " - " + b.getName());
         }
     }
 
@@ -117,16 +125,32 @@ public class StartupRunner implements CommandLineRunner {
         double price = scanner.nextDouble();
         System.out.print("Enter a year: ");
         int year = scanner.nextInt();
+        scanner.nextLine();
 
-        sneakerRepository.save(new Sneaker(model, price, year));
+        System.out.println("Choose a brand: ");
+        listBrand();
+        System.out.println("Brand id: ");
+        long brandId = scanner.nextLong();
+        Brand brand = brandRepository.findById(brandId)
+                        .orElseThrow(() -> new RuntimeException("No brand with id " + brandId));
+
+        sneakerRepository.save(new Sneaker(model, price, year, brand));
         System.out.println("Added Sneaker.");
+    }
+
+    private void listByBrand(Scanner scanner) {
+        System.out.print("Brand name: ");
+        String name = scanner.nextLine();
+        for (Sneaker s : sneakerRepository.findByBrand_Name(name)) {
+            System.out.println(s.getModel());
+        }
     }
 
     private void updateSneakerPrice(Scanner scanner) {
         System.out.print("Sneaker id: ");
         long id = scanner.nextInt();
         Sneaker sneaker = sneakerRepository.findById(id)
-                .orElseThrow(()-> new RuntimeException("No sneaker found with id " + id));
+                .orElseThrow(() -> new RuntimeException("No sneaker found with id " + id));
         System.out.println("New price: ");
         sneaker.setPrice(scanner.nextDouble());
         sneakerRepository.save(sneaker);
@@ -138,25 +162,25 @@ public class StartupRunner implements CommandLineRunner {
         long id = scanner.nextLong();
         if (sneakerRepository.existsById(id)) {
             sneakerRepository.deleteById(id);
-        }else {
+        } else {
             System.out.println("Sneaker not found.");
         }
     }
 
     private void seedData() {
-        if (brandRepository.count() == 0) {
-            brandRepository.save(new Brand("Nike"));
-            brandRepository.save(new Brand("Adidas"));
-            brandRepository.save(new Brand("New Balance"));
-            brandRepository.save(new Brand("Puma"));
-            brandRepository.save(new Brand("Asics"));
+        if (brandRepository.count() > 0) {
+            return;
         }
-        if (sneakerRepository.count() == 0) {
-            sneakerRepository.save(new Sneaker("Moon Shoe", 105, 1972));
-            sneakerRepository.save(new Sneaker("Super Star", 50, 1970));
-            sneakerRepository.save(new Sneaker("Track Star", 15, 1961));
-            sneakerRepository.save(new Sneaker("Atom", 55, 1950));
-            sneakerRepository.save(new Sneaker("Kihachiro Onitsuka", 30, 1950));
-        }
+        Brand nike = brandRepository.save(new Brand("Nike"));
+        Brand adidas = brandRepository.save(new Brand("Adidas"));
+        Brand newBalance = brandRepository.save(new Brand("New Balance"));
+        Brand puma = brandRepository.save(new Brand("Puma"));
+        Brand asics = brandRepository.save(new Brand("Asics"));
+
+        sneakerRepository.save(new Sneaker("Moon Shoe", 105, 1972, nike));
+        sneakerRepository.save(new Sneaker("Super Star", 50, 1970, adidas));
+        sneakerRepository.save(new Sneaker("Track Star", 15, 1961, newBalance));
+        sneakerRepository.save(new Sneaker("Atom", 55, 1950, puma));
+        sneakerRepository.save(new Sneaker("Kihachiro Onitsuka", 30, 1950, asics));
     }
 }
